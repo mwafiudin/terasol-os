@@ -39,6 +39,37 @@ bukan "otomatis".
 Kalau tidak ada orang yang bisa ditanya (run otonom): pilih otomatis dan
 jatah sedang, jangan deploy di jam ganti shift, dan tulis asumsi itu di laporan.
 
+## Sesudah merge: deploy jalan sendiri, tanpa perangkat Farrez
+
+Untuk app yang sudah lewat gudang, merge ke cabang yang dipantau (biasanya
+`main`) sudah memicu deploy. Pengatur di VPS memeriksa commit baru tiap menit.
+Bila 60 detik tidak ada perangkat siap, VPS membangun sendiri di batas 25% inti
+kedua, lalu memasang imagenya. PC atau laptop yang mati bukan penghalang, hanya
+membuat build lebih lambat (VPS sekitar 20 menit untuk app Next.js, perangkat
+sekitar 8 menit dingin dan 11 detik dengan cache hangat).
+
+- **Jangan menyimpulkan "harus menghubungi PC Farrez" atau "tidak ada cara
+  deploy dari sini".** Alat `gudang` ada di coderoach-app, bukan di repo ini,
+  jadi ia tidak akan ketemu di repo klien. Itu bukan tanda tidak ada jalur.
+- **Cek status lewat pengatur, bukan lewat riwayat Dokploy.** Dari perangkat di
+  tailnet, `curl http://100.106.136.33:47700/api/status` menampilkan
+  `pekerjaan` per app dengan `sha`, `tahap` (`antre`, `dibangun`, `terdorong`,
+  `dipasang`), dan `oleh` (perangkat atau `vps`). Cari app dan SHA commit Anda.
+  Daftar deployment di Dokploy masih menampilkan deploy lama sampai gudang
+  selesai memasang.
+- **Build VPS yang masih berjalan bukan kegagalan.** Tahap `dibangun` dengan
+  pesan "tidak ada perangkat siap" berarti VPS sedang membangun. Tunggu sampai
+  `dipasang`, jangan menekan Deploy atau Rebuild di Dokploy: keduanya hanya
+  memasang ulang image lama.
+- **Berhenti dan lapor hanya bila** tahapnya menggantung lebih dari 45 menit,
+  pekerjaannya `gagal`, atau app tidak ada di daftar gudang. Sebut app, SHA, dan
+  tahap terakhirnya.
+
+(Uruzin, 17 Des 2026: commit `8d0a575` terpasang oleh VPS dalam 23 menit karena
+`pc-ayam` mati sejak 3 Des, tetapi agen di laptop Wafi mencari alat `gudang`,
+tidak menemukannya, membaca riwayat Dokploy yang masih menampilkan deploy
+`dd1a2fa`, dan menyimpulkan deploy hanya bisa dari PC Farrez.)
+
 ## Aturan CPU di VPS
 
 VPS punya 2 inti dan menjalankan semua app produksi. Build Next.js tanpa batas
